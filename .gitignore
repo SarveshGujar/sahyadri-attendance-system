@@ -1,0 +1,56 @@
+# Node dependencies
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+.env.*
+!.env.example
+*.env
+backend/.env
+
+# SQLite local database & backups
+*.db
+*.sqlite
+*.sqlite3
+backend/attendance*.db
+
+# Student and biometric data
+backend/data/faces/
+backend/uploads/
+uploads/
+extracted_images/
+
+# Private extracted files and reports
+extracted_pdf_text.txt
+
+# Private attendance exports
+*.csv
+*.xlsx
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Never upload credentials, databases or biometric data
+backend/.env
+backend/attendance.db
+backend/data/faces/*.npy
+backend/__pycache__/
+backend/tests/__pycache__/
+# Private project presentation
+new report final presentation FP.pdf
