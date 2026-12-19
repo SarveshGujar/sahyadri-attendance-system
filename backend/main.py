@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 from sqlalchemy.exc import IntegrityError
 
-from database import get_db, init_db, get_db_status, DB_PATH
+from database import get_db, init_db, get_db_status, DB_PATH, IS_POSTGRES, DATABASE_TYPE
 from models import Student, Attendance, EmailLog
 from schemas import (
     StudentRegisterRequest,
@@ -57,25 +57,42 @@ OFFICIAL_DEPARTMENTS = [
 # Initialize FastAPI application
 app = FastAPI(
     title="Sahyadri Polytechnic - Smart Attendance System API",
-    description="Real working face-recognition attendance backend powered by SQLite, OpenCV YuNet/SFace, and Gmail API (OAuth2) / SMTP",
+    description="Real working face-recognition attendance backend powered by Neon PostgreSQL / SQLite, OpenCV YuNet/SFace, and Gmail SMTP / API (OAuth2)",
     version="2.4.0"
 )
 
-# Enable CORS for local React development
+# Configure CORS for local development and GitHub Pages frontend
+DEFAULT_ALLOWED_ORIGINS = [
+    "https://sarveshgujar.github.io",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
+
+
+def _get_allowed_origins() -> List[str]:
+    raw_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+    if not raw_origins:
+        return DEFAULT_ALLOWED_ORIGINS
+    parsed = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+    return parsed or DEFAULT_ALLOWED_ORIGINS
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_get_allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# On Startup: Auto-initialize SQLite database & print safe diagnostics
+# On Startup: Auto-initialize active database (Neon PostgreSQL or local SQLite) & print safe diagnostics
 @app.on_event("startup")
 def startup_event():
     init_db()
     print_startup_diagnostics()
-    print("[Server] Sahyadri Polytechnic Smart Attendance API is running with SQLite & OpenCV YuNet/SFace.")
+    print(f"[Server] Sahyadri Polytechnic Smart Attendance API is running with {DATABASE_TYPE} & OpenCV YuNet/SFace.")
 
 @app.get("/")
 def root():
@@ -83,7 +100,7 @@ def root():
     return {
         "institution": "SAHYADRI POLYTECHNIC, SAWARDE",
         "system": "AI & Data Science Powered Smart Attendance System",
-        "database": "SQLite 3 (Local)",
+        "database": DATABASE_TYPE if IS_POSTGRES else "SQLite 3 (Local)",
         "email_provider": email_status["active_provider"],
         "email_configured": email_status["email_configured"],
         "api_docs": "/docs",
@@ -704,7 +721,12 @@ def retry_email_notification(log_id: int, db: Session = Depends(get_db)):
 
 @app.get("/api/backup")
 def backup_database():
-    """Creates a local timestamped backup of attendance.db and allows download."""
+    """Creates a local timestamped backup of attendance.db (SQLite mode only)."""
+    if IS_POSTGRES:
+        raise HTTPException(
+            status_code=400,
+            detail="File-based .db backup is only available when using local SQLite. For Neon PostgreSQL, use Neon Console branches/backups or pg_dump.",
+        )
     if not os.path.exists(DB_PATH):
         raise HTTPException(status_code=404, detail="attendance.db does not exist yet.")
 

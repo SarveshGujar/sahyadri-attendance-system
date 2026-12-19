@@ -6,7 +6,7 @@ import cv2
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODELS_DIR = os.path.join(BASE_DIR, "face_models")
-DATA_DIR = os.path.join(BASE_DIR, "data", "faces")
+DATA_DIR = os.getenv("FACE_DATA_DIR", "").strip() or os.path.join(BASE_DIR, "data", "faces")
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(MODELS_DIR, exist_ok=True)
 
